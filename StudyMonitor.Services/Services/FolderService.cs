@@ -5,6 +5,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using StudyMonitor.Services.Interfaces;
 using StudyMonitor.DataAccess.Interfaces;
+using StudyMonitor.Data.Models;
 
 namespace StudyMonitor.Services.Services
 {
@@ -28,7 +29,6 @@ namespace StudyMonitor.Services.Services
 
             if (!Directory.Exists(folderPath))
                 throw new DirectoryNotFoundException($"Folder '{folderPath}' does not exist.");
-            _folderRepository.StoreFolderPath(folderPath);
 
             if (!_monitoredFolders.Contains(folderPath, StringComparer.OrdinalIgnoreCase))
                 _monitoredFolders.Add(folderPath);
@@ -52,9 +52,9 @@ namespace StudyMonitor.Services.Services
             return Task.FromResult(files);
         }
 
-        public Task<List<string>> GetAllFoldersAsync()
-        {
-            return Task.FromResult(new List<string>(_monitoredFolders));
+        public async Task<List<Folder>> GetAllFoldersAsync()
+        { 
+            return await _folderRepository.GetAllFoldersAsync();
         }
 
         public Task RemoveFolderAsync(string folderPath)
@@ -63,6 +63,12 @@ namespace StudyMonitor.Services.Services
                 string.Equals(f, folderPath, StringComparison.OrdinalIgnoreCase));
 
             return Task.CompletedTask;
+        }
+        public Task SaveFolderAsync(Folder folder)
+        {
+            if (folder == null)
+                throw new ArgumentNullException(nameof(folder));
+            return _folderRepository.StoreFolderData(folder);
         }
     }
 }

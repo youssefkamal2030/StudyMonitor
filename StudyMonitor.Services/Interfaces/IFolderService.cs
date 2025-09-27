@@ -1,5 +1,6 @@
 ﻿using System.Collections.Generic;
 using System.Threading.Tasks;
+using StudyMonitor.Data.Models;
 
 namespace StudyMonitor.Services.Interfaces
 {
@@ -7,7 +8,8 @@ namespace StudyMonitor.Services.Interfaces
     {
         Task MonitordirAsync(string folderPath);
         Task<List<string>> GetAllFilesInFolderAsync(string folderPath);
-        Task<List<string>> GetAllFoldersAsync();
+        Task<List<Folder>> GetAllFoldersAsync();
         Task RemoveFolderAsync(string folderPath);
+        Task SaveFolderAsync(Folder folder);
     }
 }

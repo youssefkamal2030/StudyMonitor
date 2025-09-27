@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using Microsoft.EntityFrameworkCore;
 using StudyMonitor.Data;
 using StudyMonitor.Data.Models;
 using StudyMonitor.DataAccess.Interfaces;
@@ -16,15 +17,22 @@ namespace StudyMonitor.DataAccess.Repositories
         {
             _context = context;
         }
-        public Task StoreFolderPath(string folderPath)
+        public async Task StoreFolderData(Folder Folder)
         {
-           if(folderPath == null)
-                throw new ArgumentNullException(nameof(folderPath));
-            var folder = new Folders { Path = folderPath };
-            _context.Folders.Add(folder);
-            _context.SaveChanges();
-            return Task.CompletedTask;
-
+           if(Folder == null)
+                throw new ArgumentNullException(nameof(Folder));
+            var FolderExists = _context.Folders.Any(f => f.Path == Folder.Path);
+            if (FolderExists)
+                throw new InvalidOperationException($"Folder with path '{Folder.Path}' already exists.");
+           await _context.Folders.AddAsync(Folder);
+            await _context.SaveChangesAsync();
+            
         }
+        public async Task<List<Folder>> GetAllFoldersAsync()
+        {
+            var folders = await _context.Folders.ToListAsync();
+            return folders;
+        }
+      
     }
 }

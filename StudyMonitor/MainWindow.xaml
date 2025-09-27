@@ -98,6 +98,10 @@
     </Window.Resources>
 
     <Grid Margin="20">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="300"/>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
@@ -107,11 +111,84 @@
 
         <!-- Header -->
         <TextBlock Grid.Row="0" 
+                   Grid.ColumnSpan="2"
                    Text="Study Monitor" 
                    Style="{StaticResource HeaderStyle}"/>
 
+        <!-- Sidebar -->
+        <Border Grid.Row="1" 
+                Grid.Column="0"
+                Grid.RowSpan="3"
+                CornerRadius="15" 
+                Padding="20" 
+                Margin="0,0,15,0">
+            <Border.Background>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                    <GradientStop Color="#FFFFFF" Offset="0"/>
+                    <GradientStop Color="#F8F9FA" Offset="1"/>
+                </LinearGradientBrush>
+            </Border.Background>
+            <Border.Effect>
+                <DropShadowEffect Color="#4A90E2" 
+                                Direction="270" 
+                                ShadowDepth="4" 
+                                BlurRadius="15" 
+                                Opacity="0.15"/>
+            </Border.Effect>
+
+            <StackPanel>
+                <TextBlock Text="📁 Saved Folders" 
+                           Style="{StaticResource SectionHeaderStyle}"
+                           Margin="0,0,0,15"/>
+
+                <ListBox x:Name="FoldersListBox" 
+                         Height="400"
+                         Background="Transparent"
+                         BorderThickness="0"
+                         SelectionChanged="FoldersListBox_SelectionChanged">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <Border Background="White" 
+                                    CornerRadius="8" 
+                                    Padding="15,10" 
+                                    Margin="0,5">
+                                <Border.Effect>
+                                    <DropShadowEffect Color="#E0E0E0" 
+                                                    Direction="270" 
+                                                    ShadowDepth="1" 
+                                                    BlurRadius="4" 
+                                                    Opacity="0.3"/>
+                                </Border.Effect>
+                                <StackPanel>
+                                    <TextBlock Text="{Binding Name}" 
+                                               FontWeight="SemiBold" 
+                                               FontSize="14"
+                                               Foreground="#333333"/>
+                                    <TextBlock Text="{Binding Path}" 
+                                               FontSize="11"
+                                               Foreground="#666666"
+                                               TextTrimming="CharacterEllipsis"
+                                               Margin="0,2,0,0"/>
+                                    <TextBlock FontSize="10"
+                                               Foreground="#888888"
+                                               Margin="0,2,0,0">
+                                        <TextBlock.Text>
+                                            <MultiBinding StringFormat="{}{0} files">
+                                                <Binding Path="Files.Count"/>
+                                            </MultiBinding>
+                                        </TextBlock.Text>
+                                    </TextBlock>
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </StackPanel>
+        </Border>
+
         <!-- Control Panel -->
         <Border Grid.Row="1" 
+                Grid.Column="1"
                 CornerRadius="15" 
                 Padding="25" 
                 Margin="0,0,0,25">
@@ -253,11 +330,13 @@
 
         <!-- Folder Contents Header -->
         <TextBlock Grid.Row="2" 
+                   Grid.Column="1"
                    Text="Folder Contents" 
                    Style="{StaticResource SectionHeaderStyle}"/>
 
         <!-- File Display Grid -->
         <Border Grid.Row="3" 
+                Grid.Column="1"
                 CornerRadius="15" 
                 Padding="0">
             <Border.Background>

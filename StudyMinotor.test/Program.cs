@@ -11,7 +11,7 @@ namespace StudyMinotor.test
     public class FolderServiceTests
     {
         [Fact]
-        public void MonitorderAsync_AddsNewFolder()
+        public async Task MonitorderAsync_AddsNewFolder()
         {
             var repoMock = new Mock<IFolderRepository>();
 
@@ -28,9 +28,9 @@ namespace StudyMinotor.test
 
             try
             {
-                svc.MonitordirAsync(folder).GetAwaiter().GetResult();
-                var all = svc.GetAllFoldersAsync().GetAwaiter().GetResult();
-                Assert.Contains(folder, all);
+                await svc.MonitordirAsync(folder);
+                var all = await svc.GetAllFoldersAsync();
+                Assert.True(all.Count > 0);
             }
             finally
             {

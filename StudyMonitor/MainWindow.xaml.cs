@@ -13,14 +13,20 @@ namespace StudyMonitor
     {
         private readonly IFolderService _folderService;
         private string? selectedFolderPath;
-        private ObservableCollection<FileItem> fileItems;
+        private ObservableCollection<StudyMonitor.Data.Models.FileItem> fileItems;
+        private ObservableCollection<Folder> savedFolders;
 
         public MainWindow(IFolderService folderService)
         {
             _folderService = folderService;
             InitializeComponent();
-            fileItems = new ObservableCollection<FileItem>();
+            fileItems = new ObservableCollection<StudyMonitor.Data.Models.FileItem>();
+            savedFolders = new ObservableCollection<Folder>();
             FilesDataGrid.ItemsSource = fileItems;
+            FoldersListBox.ItemsSource = savedFolders;
+            
+            // Load saved folders on startup
+            LoadSavedFolders();
         }
 
         private async void SelectFolderButton_Click(object sender, RoutedEventArgs e)
@@ -72,6 +78,78 @@ namespace StudyMonitor
             }
         }
 
+        private async void FoldersListBox_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
+        {
+            if (FoldersListBox.SelectedItem is Folder selectedFolder)
+            {
+                await LoadFolderFromSaved(selectedFolder);
+            }
+        }
+
+        private async Task LoadSavedFolders()
+        {
+            try
+            {
+                var folders = await _folderService.GetAllFoldersAsync();
+                savedFolders.Clear();
+                
+                foreach (var folder in folders)
+                {
+                    savedFolders.Add(folder);
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Error loading saved folders: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        }
+
+        private async Task LoadFolderFromSaved(Folder folder)
+        {
+            try
+            {
+                fileItems.Clear();
+                
+                if (folder.Files != null && folder.Files.Any())
+                {
+                    foreach (var file in folder.Files)
+                    {
+                        fileItems.Add(file);
+                    }
+                }
+                else
+                {
+                    // Load files from the folder path
+                    var files = await _folderService.GetAllFilesInFolderAsync(folder.Path);
+                    
+                    foreach (var filePath in files)
+                    {
+                        var fileInfo = new System.IO.FileInfo(filePath);
+                        var fileItem = new StudyMonitor.Data.Models.FileItem
+                        {
+                            Id = Guid.NewGuid(),
+                            Name = $"{GetFileIcon(fileInfo.Extension)} {fileInfo.Name}",
+                            Type = string.IsNullOrEmpty(fileInfo.Extension) ? "File" : fileInfo.Extension.TrimStart('.'),
+                            Size = FormatFileSize(fileInfo.Length),
+                            IsCompleted = false
+                        };
+                        fileItems.Add(fileItem);
+                    }
+                }
+                
+                // Update the selected folder path
+                selectedFolderPath = folder.Path;
+                SelectedFolderPath.Text = selectedFolderPath;
+                SelectedFolderPath.FontStyle = FontStyles.Normal;
+                SelectedFolderPath.Foreground = System.Windows.Media.Brushes.Black;
+                RefreshButton.IsEnabled = true;
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Error loading folder: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        }
+
         private async Task LoadFolderContents()
         {
             try
@@ -86,16 +164,30 @@ namespace StudyMonitor
                     foreach (var filePath in files)
                     {
                         var fileInfo = new System.IO.FileInfo(filePath);
-                        var fileItem = new FileItem();
-
-                        string icon = GetFileIcon(fileInfo.Extension);
-                        fileItem.Name = $"{icon} {fileInfo.Name}";
-                        fileItem.Type = string.IsNullOrEmpty(fileInfo.Extension) ? "File" : fileInfo.Extension.TrimStart('.');
-                        fileItem.Size = FormatFileSize(fileInfo.Length);
-                        fileItem.IsCompleted = false;
+                        var fileItem = new StudyMonitor.Data.Models.FileItem
+                        {
+                            Id = Guid.NewGuid(),
+                            Name = $"{GetFileIcon(fileInfo.Extension)} {fileInfo.Name}",
+                            Type = string.IsNullOrEmpty(fileInfo.Extension) ? "File" : fileInfo.Extension.TrimStart('.'),
+                            Size = FormatFileSize(fileInfo.Length),
+                            IsCompleted = false
+                        };
 
                         fileItems.Add(fileItem);
                     }
+                    
+                    // Save the folder to the service
+                    var folder = new Folder
+                    {
+                        Id = Guid.NewGuid(),
+                        Name = Path.GetFileName(selectedFolderPath),
+                        Path = selectedFolderPath,
+                        Files = fileItems.ToList()
+                    };
+                    await _folderService.SaveFolderAsync(folder);
+                    
+                    // Refresh the sidebar
+                    await LoadSavedFolders();
                 }
             }
             catch (UnauthorizedAccessException)

@@ -6,7 +6,7 @@ using System.Threading.Tasks;
 
 namespace StudyMonitor.Data.Models
 {
-    public class Folders
+    public class Folder
     {
         public Guid Id { get; set; }
 

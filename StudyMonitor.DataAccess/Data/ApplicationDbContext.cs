@@ -7,7 +7,7 @@ namespace StudyMonitor.Data
     public class StudyMonitorDbContext : DbContext
     {
         public DbSet<FileItem> Files { get; set; }
-        public DbSet<Folders> Folders { get; set; } 
+        public DbSet<Folder> Folders { get; set; } 
         public DbSet<StudyDay> StudyDays { get; set; }
         public DbSet<Videos> Videos { get; set; }
 
@@ -20,15 +20,19 @@ namespace StudyMonitor.Data
         {
             base.OnModelCreating(modelBuilder);
 
-            modelBuilder.Entity<Folders>()
-                .HasMany(f => f.Files)
-                .WithOne()
-                .OnDelete(DeleteBehavior.Cascade);
+            modelBuilder.Entity<Folder>()
+      .HasMany(f => f.Files)
+      .WithOne(f => f.Folder)    
+      .HasForeignKey(f => f.FolderId)
+      .OnDelete(DeleteBehavior.Cascade);
 
-            modelBuilder.Entity<Folders>()
+
+            modelBuilder.Entity<Folder>()
                 .HasMany(f => f.Videos)
                 .WithOne()
                 .OnDelete(DeleteBehavior.Cascade);
+          
+             
         }
     }
 }

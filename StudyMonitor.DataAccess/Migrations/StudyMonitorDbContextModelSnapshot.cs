@@ -22,29 +22,35 @@ namespace StudyMonitor.DataAccess.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
-            modelBuilder.Entity("StudyMonitor.Data.Models.Files", b =>
+            modelBuilder.Entity("StudyMonitor.Data.Models.FileItem", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<Guid?>("FoldersId")
+                    b.Property<Guid>("FolderId")
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool?>("IsCompleted")
+                        .HasColumnType("bit");
 
                     b.Property<string>("Name")
                         .HasColumnType("nvarchar(max)");
 
-                    b.Property<string>("Path")
+                    b.Property<string>("Size")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Type")
                         .HasColumnType("nvarchar(max)");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("FoldersId");
+                    b.HasIndex("FolderId");
 
                     b.ToTable("Files");
                 });
 
-            modelBuilder.Entity("StudyMonitor.Data.Models.Folders", b =>
+            modelBuilder.Entity("StudyMonitor.Data.Models.Folder", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -90,7 +96,7 @@ namespace StudyMonitor.DataAccess.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
-                    b.Property<Guid?>("FoldersId")
+                    b.Property<Guid?>("FolderId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<bool>("IsCompleted")
@@ -108,28 +114,31 @@ namespace StudyMonitor.DataAccess.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("FoldersId");
+                    b.HasIndex("FolderId");
 
                     b.ToTable("Videos");
                 });
 
-            modelBuilder.Entity("StudyMonitor.Data.Models.Files", b =>
+            modelBuilder.Entity("StudyMonitor.Data.Models.FileItem", b =>
                 {
-                    b.HasOne("StudyMonitor.Data.Models.Folders", null)
+                    b.HasOne("StudyMonitor.Data.Models.Folder", "Folder")
                         .WithMany("Files")
-                        .HasForeignKey("FoldersId")
-                        .OnDelete(DeleteBehavior.Cascade);
+                        .HasForeignKey("FolderId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Folder");
                 });
 
             modelBuilder.Entity("StudyMonitor.Data.Models.Videos", b =>
                 {
-                    b.HasOne("StudyMonitor.Data.Models.Folders", null)
+                    b.HasOne("StudyMonitor.Data.Models.Folder", null)
                         .WithMany("Videos")
-                        .HasForeignKey("FoldersId")
+                        .HasForeignKey("FolderId")
                         .OnDelete(DeleteBehavior.Cascade);
                 });
 
-            modelBuilder.Entity("StudyMonitor.Data.Models.Folders", b =>
+            modelBuilder.Entity("StudyMonitor.Data.Models.Folder", b =>
                 {
                     b.Navigation("Files");
 
