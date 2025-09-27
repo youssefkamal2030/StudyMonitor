@@ -8,7 +8,7 @@ namespace StudyMonitor.Data.Models
 {
     public class StudyDay
     {
-        public int Id { get; set; }
+        public Guid Id { get; set; }
         public DateTime Date { get; set; } = DateTime.Now;
         public bool Studied { get; set; } = false;
         public int Streak { get; set; } = 0;

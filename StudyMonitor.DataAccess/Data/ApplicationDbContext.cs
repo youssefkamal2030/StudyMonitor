@@ -6,8 +6,8 @@ namespace StudyMonitor.Data
 {
     public class StudyMonitorDbContext : DbContext
     {
-        public DbSet<Files> Files { get; set; }
-        public DbSet<Folders> Folders { get; set; }
+        public DbSet<FileItem> Files { get; set; }
+        public DbSet<Folders> Folders { get; set; } 
         public DbSet<StudyDay> StudyDays { get; set; }
         public DbSet<Videos> Videos { get; set; }
 
@@ -20,7 +20,6 @@ namespace StudyMonitor.Data
         {
             base.OnModelCreating(modelBuilder);
 
-            // Example: configure relationships
             modelBuilder.Entity<Folders>()
                 .HasMany(f => f.Files)
                 .WithOne()

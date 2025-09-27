@@ -1,30 +1,41 @@
 ﻿
+using Microsoft.Extensions.DependencyInjection;
+using Moq;
+using StudyMonitor.DataAccess.Interfaces;
+using StudyMonitor.Services.Interfaces;
 using StudyMonitor.Services.Services;
+using Xunit;
+
 namespace StudyMinotor.test
 {
-    internal class Program
+    public class FolderServiceTests
     {
-        static async Task Main(string[] args)
+        [Fact]
+        public void MonitorderAsync_AddsNewFolder()
         {
-            var folderService = new FolderService();
-            await folderService.AddFolderAsync(@"D:\Learning\Getting started");
+            var repoMock = new Mock<IFolderRepository>();
 
-            var folders = await folderService.GetAllFoldersAsync();
-            Console.WriteLine("Monitored folders:");
-            folders.ForEach(Console.WriteLine);
+            var services = new ServiceCollection();
+            services.AddSingleton<IFolderRepository>(repoMock.Object);
+            services.AddScoped<IFolderService, FolderService>();
 
-            var files = await folderService.GetAllFilesInFolderAsync(@"D:\Learning\Getting started");
-            Console.WriteLine("Files found:");
-            int size = 0;
-            foreach(var file in files)
+            var provider = services.BuildServiceProvider();
+            var svc = provider.GetRequiredService<IFolderService>();
+
+            var temp = Path.GetTempPath();
+            var folder = Path.Combine(temp, Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(folder);
+
+            try
             {
-                Console.WriteLine(file);
-                size++;
+                svc.MonitordirAsync(folder).GetAwaiter().GetResult();
+                var all = svc.GetAllFoldersAsync().GetAwaiter().GetResult();
+                Assert.Contains(folder, all);
             }
-            Console.WriteLine($"Total files found: {size}");
-
-
-            await folderService.RemoveFolderAsync(@"D:\Learning\Getting started");
+            finally
+            {
+                Directory.Delete(folder, true);
+            }
         }
     }
 }
