@@ -6,10 +6,12 @@ namespace StudyMonitor.Services.Interfaces
 {
     public interface IFolderService
     {
-        Task MonitordirAsync(string folderPath);
+        Task<string> MonitordirAsync(string folderPath);
+        Task StopMonitoringAsync();
         Task<List<string>> GetAllFilesInFolderAsync(string folderPath);
         Task<List<Folder>> GetAllFoldersAsync();
         Task RemoveFolderAsync(string folderPath);
         Task SaveFolderAsync(Folder folder);
+        Task<string> GetStudyTimeForFileAsync(string filePath);
     }
 }

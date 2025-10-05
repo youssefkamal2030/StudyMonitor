@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows;
+using System.Windows.Threading;
 using Microsoft.Win32;
 using StudyMonitor.Services.Interfaces;
 using StudyMonitor.Data.Models;
@@ -15,6 +16,7 @@ namespace StudyMonitor
         private string? selectedFolderPath;
         private ObservableCollection<StudyMonitor.Data.Models.FileItem> fileItems;
         private ObservableCollection<Folder> savedFolders;
+        private DispatcherTimer? studyTimeUpdateTimer;
 
         public MainWindow(IFolderService folderService)
         {
@@ -27,6 +29,9 @@ namespace StudyMonitor
             
             // Load saved folders on startup
             LoadSavedFolders();
+            
+            // Handle window closing to stop monitoring
+            this.Closing += MainWindow_Closing;
         }
 
         private async void SelectFolderButton_Click(object sender, RoutedEventArgs e)
@@ -63,18 +68,49 @@ namespace StudyMonitor
             if (!string.IsNullOrEmpty(selectedFolderPath))
             {
                 // Start monitoring the folder
-                await _folderService.MonitordirAsync(selectedFolderPath);
+                var result = await _folderService.MonitordirAsync(selectedFolderPath);
                 
-                // Update button state
+                // Update button states
                 StartMonitoringButton.Content = "✅ Monitoring Active";
                 StartMonitoringButton.Background = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(40, 167, 69));
                 StartMonitoringButton.IsEnabled = false;
+                StopMonitoringButton.IsEnabled = true;
                 
-                MessageBox.Show($"Started monitoring folder: {selectedFolderPath}", "Monitoring Started", MessageBoxButton.OK, MessageBoxImage.Information);
+                // Update study times for all files
+                await UpdateStudyTimesForFiles();
+                
+                // Start timer to periodically update study times
+                StartStudyTimeUpdateTimer();
+                
+                MessageBox.Show($"Started monitoring folder: {selectedFolderPath}\n{result}", "Monitoring Started", MessageBoxButton.OK, MessageBoxImage.Information);
             }
             else
             {
                 MessageBox.Show("Please select a folder first.", "No Folder Selected", MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
+        }
+
+        private async void StopMonitoringButton_Click(object sender, RoutedEventArgs e)
+        {
+            try
+            {
+                // Stop monitoring
+                await _folderService.StopMonitoringAsync();
+                
+                // Stop the study time update timer
+                StopStudyTimeUpdateTimer();
+                
+                // Update button states
+                StartMonitoringButton.Content = "🚀 Start Monitoring";
+                StartMonitoringButton.Background = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(255, 107, 53));
+                StartMonitoringButton.IsEnabled = true;
+                StopMonitoringButton.IsEnabled = false;
+                
+                MessageBox.Show("Monitoring stopped successfully.", "Monitoring Stopped", MessageBoxButton.OK, MessageBoxImage.Information);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Error stopping monitoring: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
 
@@ -131,7 +167,8 @@ namespace StudyMonitor
                             Name = $"{GetFileIcon(fileInfo.Extension)} {fileInfo.Name}",
                             Type = string.IsNullOrEmpty(fileInfo.Extension) ? "File" : fileInfo.Extension.TrimStart('.'),
                             Size = FormatFileSize(fileInfo.Length),
-                            IsCompleted = false
+                            IsCompleted = false,
+                            StudyTime = "00:00:00"
                         };
                         fileItems.Add(fileItem);
                     }
@@ -170,7 +207,8 @@ namespace StudyMonitor
                             Name = $"{GetFileIcon(fileInfo.Extension)} {fileInfo.Name}",
                             Type = string.IsNullOrEmpty(fileInfo.Extension) ? "File" : fileInfo.Extension.TrimStart('.'),
                             Size = FormatFileSize(fileInfo.Length),
-                            IsCompleted = false
+                            IsCompleted = false,
+                            StudyTime = "00:00:00"
                         };
 
                         fileItems.Add(fileItem);
@@ -233,6 +271,59 @@ namespace StudyMonitor
                 ".xml" or ".json" or ".yaml" or ".yml" => "📋",
                 _ => "📄"
             };
+        }
+
+        private async Task UpdateStudyTimesForFiles()
+        {
+            try
+            {
+                foreach (var fileItem in fileItems)
+                {
+                    // Extract the actual file path from the name (remove the icon)
+                    var fileName = fileItem.Name?.Substring(fileItem.Name.IndexOf(' ') + 1);
+                    if (!string.IsNullOrEmpty(fileName) && !string.IsNullOrEmpty(selectedFolderPath))
+                    {
+                        var fullPath = Path.Combine(selectedFolderPath, fileName);
+                        var studyTime = await _folderService.GetStudyTimeForFileAsync(fullPath);
+                        fileItem.StudyTime = studyTime;
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Error updating study times: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
+        }
+
+        private void StartStudyTimeUpdateTimer()
+        {
+            studyTimeUpdateTimer = new DispatcherTimer
+            {
+                Interval = TimeSpan.FromSeconds(5) // Update every 5 seconds
+            };
+            studyTimeUpdateTimer.Tick += async (sender, e) => await UpdateStudyTimesForFiles();
+            studyTimeUpdateTimer.Start();
+        }
+
+        private void StopStudyTimeUpdateTimer()
+        {
+            studyTimeUpdateTimer?.Stop();
+            studyTimeUpdateTimer = null;
+        }
+
+        private async void MainWindow_Closing(object sender, System.ComponentModel.CancelEventArgs e)
+        {
+            try
+            {
+                // Stop monitoring and timer when window is closing
+                await _folderService.StopMonitoringAsync();
+                StopStudyTimeUpdateTimer();
+            }
+            catch (Exception ex)
+            {
+                // Log error but don't prevent window from closing
+                Console.WriteLine($"Error during window closing: {ex.Message}");
+            }
         }
     }
 

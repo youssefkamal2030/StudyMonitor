@@ -17,6 +17,7 @@ namespace StudyMonitor.Data.Models
         public string? Type { get; set; } = string.Empty;
         public string? Size { get; set; } = string.Empty;
         public bool? IsCompleted { get; set; } = false;
+        public string? StudyTime { get; set; } = "00:00:00";
 
     }
 }
